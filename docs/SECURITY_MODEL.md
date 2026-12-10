@@ -26,7 +26,7 @@ administrator must authorize the precise local service; loopback alone does not 
 that a service is safe to inspect. Do not monitor credential-bearing local endpoints.
 
 Ingestion is bounded to 256 KiB and 120 samples. Metric names, finite values,
-percentages, timestamps and observation shapes are validated. Queries cover at most
+percentages, timestamps and observation shapes are validated. Query pagination uses bounded before_id cursors. Queries cover at most
 seven days and return at most 5,000 raw samples. Reads are scoped to the agent's asset
 and organization. Batch IDs are unique per agent.
 

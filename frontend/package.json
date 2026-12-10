@@ -5,7 +5,9 @@
   "scripts": {
     "start": "ng serve --host 127.0.0.1 --port 4201 --proxy-config proxy.json",
     "build": "ng build",
-    "test": "ng test --watch=false"
+    "test": "ng test --watch=false",
+    "browser:test": "node browser-smoke.mjs",
+    "format:check": "prettier --check \"src/**/*.ts\" \"src/**/*.css\""
   },
   "dependencies": {
     "@angular/common": "20.3.36",
@@ -23,7 +25,11 @@
     "@angular/compiler-cli": "20.3.36",
     "jsdom": "26.1.0",
     "playwright-core": "1.58.2",
+    "prettier": "3.8.1",
     "typescript": "5.9.3",
     "vitest": "3.2.7"
+  },
+  "overrides": {
+    "tinypool": "2.1.2"
   }
 }

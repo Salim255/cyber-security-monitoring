@@ -5,8 +5,13 @@ development server (4201), Uvicorn (8001), the agent, and optionally aiosmtpd (1
 All bind or communicate on numeric loopback by default. Compiled Angular can instead
 be served by FastAPI, eliminating Node from runtime.
 
-- `backend/app/main.py`: validated versioned HTTP contracts, organization-scoped application services, threshold evaluation, scheduling and SPA serving.
+- `backend/app/main.py`: versioned HTTP routing, authentication, authorization, organization-scoped orchestration and SPA serving.
 - `backend/app/core/database.py`: SQLAlchemy mappings, repository-root storage resolution, SQLite configuration.
+- `backend/app/domain/contracts.py`: strict Pydantic transport schemas.
+- `backend/app/infrastructure/repositories/records.py`: bounded organization-scoped record access.
+- `backend/app/services/alerts.py`: deterministic evaluation and persistent notification creation.
+- `backend/app/services/monitoring.py`: bounded loopback HTTP observations.
+- `backend/app/jobs/runtime.py`: SQLite-leased scheduling, queue recovery and retention.
 - `backend/app/services/mail.py`: MIME transport with local outbox and bounded loopback SMTP.
 - `backend/app/services/preferences.py`: validated profile preferences.
 - `backend/migrations`: Alembic schema history.
@@ -25,6 +30,6 @@ SMTP retries are at-least-once; an interruption after SMTP acceptance can duplic
 receipt. This is a known distributed-transaction boundary.
 
 The current implementation deliberately has a small module count. HTTP orchestration
-and evaluation still share `main.py`; typed feature records share one JSON-backed
+still resides in `main.py`; typed feature records share one JSON-backed
 records table. Splitting feature services and normalized feature tables is a required
 maintainability milestone before broader commercial development.

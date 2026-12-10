@@ -26,4 +26,6 @@ delivery. SMTP is at-least-once after crashes; exactly-once delivery is not clai
 
 Current UI covers policies, recipient creation, queue/history, MIME inspection and template
 preview. Transport settings are documented and displayed, not editable through the UI.
-Processing/retry are short worker transitions; no separate delivery-attempt SQL table yet.
+Processing is persisted before I/O, and interrupted claims are recovered by the next lease
+owner. The local sink deduplicates Message-ID values; no separate delivery-attempt SQL
+table exists yet. SMTP acceptance outside this sink remains at-least-once.

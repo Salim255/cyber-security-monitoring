@@ -5,8 +5,8 @@ core path; the full V0.1 checklist is not yet satisfied. Finish the explicit gap
 FUNCTIONAL_REQUIREMENTS.md before advertising V0.1 completion.
 
 Next: normalize feature entities and indexes, split HTTP/application/domain modules,
-freeze migration schemas rather than importing live ORM metadata, handle ingestion
-concurrency, bound every retained history class and implement cursor pagination.
+stress-test ingestion
+concurrency, bound every retained history class and add pagination controls to the UI.
 Then complete typed reactive forms, resource-specific detail screens, permission-aware
 controls and notification management. Harden monitoring destination scopes, login
 throttling, transition validation and queue crash semantics. Expand negative tests and

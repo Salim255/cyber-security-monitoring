@@ -1,22 +1,546 @@
-<div class="page-top"><div><div class="eyebrow">WORKSPACE / {{section}}</div><h1>{{heading}}</h1><p class="muted">Observe, investigate, and manage your authorized local infrastructure.</p></div><div class="toolbar"><select aria-label="Current organization" [ngModel]="org()" (ngModelChange)="selectOrg($event)"><option value="">Select organization</option>@for(o of organizations();track o['id']){<option [value]="o['id']">{{o['name']}}</option>}</select><button (click)="load()">↻ Refresh</button></div></div>
-@if(error()){<div class="error" role="alert">{{error()}}</div>}@if(notice()){<div class="notice" role="status">{{notice()}}</div>}
-@if(!org() && section!=='organizations'){<div class="empty"><h2>Start with an organization</h2><p>Create a workspace to keep assets, measurements, and alerts isolated.</p><a routerLink="/organizations">Set up your organization →</a></div>}
-@else if(section==='dashboard'){
-<div class="cards">@for(card of [['Monitored assets','assets','▤'],['Active agents','active_agents','⌁'],['Active alerts','active_alerts','△'],['Notification records','notifications','✉']];track card[1]){<article class="metric-card"><div class="muted">{{card[0]}} <span>{{card[2]}}</span></div><strong>{{stats()[card[1]] ?? '—'}}</strong><small>From persisted local records</small></article>}</div>
-<div class="panel"><div class="panel-title"><h2>Infrastructure health</h2><span class="badge">OBSERVATION REQUIRED</span></div><p class="muted">Online status requires a recent agent heartbeat. Resource readings are available in the metric explorer.</p>@if(!rows().length){<div class="empty"><h3>No infrastructure enrolled</h3><p>Register your local machine, enroll an agent, then start collecting actual measurements.</p><a routerLink="/assets">Register an asset →</a></div>}@else{<div class="asset-grid">@for(a of rows();track a['id']){<a class="asset" [routerLink]="['/assets',a['id']]"><span class="badge">{{a['health']?.status||a['type']}}</span><h3>{{a['name']}}</h3><p class="muted">{{a['environment']}} · {{a['criticality']}} criticality</p>@if(a['latest']){<p class="small">CPU {{a['latest'].cpu_percent??'—'}}% · Memory {{a['latest'].memory_percent??'—'}}%</p><p class="muted small">{{a['latest'].stale?'Stale':'Current'}} · {{(a['latest'].timestamp*1000)|date:'short'}}</p>}<span>View asset →</span></a>}</div>}</div>@if(history().length){<article class="panel"><div class="panel-title"><h2>CPU utilization · observed history</h2><a routerLink="/metrics">Explore metrics →</a></div><svg viewBox="0 0 700 160" role="img" aria-label="Observed CPU utilization"><path [attr.d]="chartPath('cpu_percent')" fill="none" stroke="var(--accent)" stroke-width="2"/></svg><p class="muted">{{stat('cpu_percent')}}</p></article>}<div class="two-col"><article class="panel"><h2>Availability monitoring</h2><p class="muted">Check explicitly authorized loopback HTTP services with bounded timeouts.</p><a routerLink="/monitoring">Manage local checks →</a></article><article class="panel"><h2>Local notification transport</h2><p class="muted">Messages are generated as MIME files and stored on this machine. This does not indicate external delivery.</p><a routerLink="/notifications/inbox">Inspect local outbox →</a></article></div>
-} @else if(section==='metrics'){
-<div class="panel"><div class="toolbar"><select aria-label="Asset" [(ngModel)]="selectedAsset"><option value="">Choose an asset</option>@for(a of rows();track a['id']){<option [value]="a['id']">{{a['name']}}</option>}</select><select aria-label="Time range" [(ngModel)]="hours"><option value="0.25">Last 15 minutes</option><option value="1">Last hour</option><option value="24">Last 24 hours</option><option value="168">Last 7 days</option></select><button class="primary" (click)="query()">Query observations</button></div></div>
-@if(history().length){<p class="muted">Last observation: {{(latest()?.['timestamp']*1000)|date:'medium'}} · Historical query, {{history().length}} observations</p>@for(metric of ['cpu_percent','memory_percent','disk_percent'];track metric){<article class="panel"><h2>{{metric.replace('_percent',' utilization')}} (%)</h2><svg viewBox="0 0 700 160" role="img" [attr.aria-label]="metric+' history'"><line x1="0" y1="150" x2="700" y2="150" stroke="var(--border)"/><path [attr.d]="chartPath(metric)" fill="none" stroke="var(--accent)" stroke-width="2"/></svg><p class="muted">{{stat(metric)}}</p></article>}}@else{<div class="empty">Choose an enrolled asset and query its actual observations. No measurements are fabricated.</div>}
-} @else if(section==='settings'){
-<div class="panel"><h2>Local account</h2><p>{{detail()?.['name']}} · {{detail()?.['email']}}</p><h2>Runtime boundaries</h2><p class="muted">Loopback backend · SQLite persistence · local outbox · external integrations disabled</p><p>SMTP transport is selected at backend startup using EMAIL_TRANSPORT=local_outbox or local_smtp.</p><div class="toolbar"><a routerLink="/settings/profile">Profile</a><a routerLink="/settings/organization">Organization</a><a routerLink="/settings/email">Email templates</a></div>@if(settingsMessage()){<p role="status">{{settingsMessage()}}</p>}@if(id==='profile'){<form (submit)="$event.preventDefault();saveProfile()"><label>Display name<input [(ngModel)]="settingsName" name="name" required maxlength="100"></label><button class="primary">Save profile</button></form>}@if(id==='organization'){<form (submit)="$event.preventDefault();saveOrganization()"><label>Organization name<input [(ngModel)]="settingsName" name="name" required></label><button>Save organization</button></form><form (submit)="$event.preventDefault();addMember()"><label>Registered local user's email<input type="email" [(ngModel)]="memberEmail" name="email" required></label><label>Role<select [(ngModel)]="memberRole" name="role">@for(role of ['Administrator','Security Analyst','Infrastructure Operator','Viewer'];track role){<option>{{role}}</option>}</select></label><button>Add member</button></form>}@if(id==='email'){<form (submit)="$event.preventDefault();saveTemplate()"><label>Template name<input [(ngModel)]="templateName" name="name" required></label><label>Plain text template · placeholders: name, severity, event<textarea [(ngModel)]="templateText" name="text" required maxlength="4000"></textarea></label><div class="toolbar"><button type="button" (click)="previewTemplate()">Preview example</button><button>Save template</button></div></form><pre>{{templatePreview()}}</pre>}</div>
+<div class="page-top">
+  <div>
+    <div class="eyebrow">WORKSPACE / {{ section }}</div>
+    <h1>{{ heading }}</h1>
+    <p class="muted">
+      Observe, investigate, and manage your authorized local infrastructure.
+    </p>
+  </div>
+  <div class="toolbar">
+    <select
+      aria-label="Current organization"
+      [ngModel]="org()"
+      (ngModelChange)="selectOrg($event)"
+    >
+      <option value="">Select organization</option>
+      @for (o of organizations(); track o["id"]) {
+        <option [value]="o['id']">{{ o["name"] }}</option>
+      }</select
+    ><button (click)="load()">↻ Refresh</button>
+  </div>
+</div>
+@if (error()) {
+  <div class="error" role="alert">{{ error() }}</div>
+}
+@if (notice()) {
+  <div class="notice" role="status">{{ notice() }}</div>
+}
+@if (!org() && section !== "organizations") {
+  <div class="empty">
+    <h2>Start with an organization</h2>
+    <p>Create a workspace to keep assets, measurements, and alerts isolated.</p>
+    <a routerLink="/organizations">Set up your organization →</a>
+  </div>
+} @else if (section === "dashboard") {
+  <div class="cards">
+    @for (
+      card of [
+        ["Monitored assets", "assets", "▤"],
+        ["Active agents", "active_agents", "⌁"],
+        ["Active alerts", "active_alerts", "△"],
+        ["Notification records", "notifications", "✉"],
+      ];
+      track card[1]
+    ) {
+      <article class="metric-card">
+        <div class="muted">
+          {{ card[0] }} <span>{{ card[2] }}</span>
+        </div>
+        <strong>{{ stats()[card[1]] ?? "—" }}</strong
+        ><small>From persisted local records</small>
+      </article>
+    }
+  </div>
+  <div class="panel">
+    <div class="panel-title">
+      <h2>Infrastructure health</h2>
+      <span class="badge">{{
+        history().length ? "OBSERVATIONS AVAILABLE" : "AWAITING OBSERVATIONS"
+      }}</span>
+    </div>
+    <p class="muted">
+      Online status requires a recent agent heartbeat. Resource readings are
+      available in the metric explorer.
+    </p>
+    @if (!rows().length) {
+      <div class="empty">
+        <h3>No infrastructure enrolled</h3>
+        <p>
+          Register your local machine, enroll an agent, then start collecting
+          actual measurements.
+        </p>
+        <a routerLink="/assets">Register an asset →</a>
+      </div>
+    } @else {
+      <div class="asset-grid">
+        @for (a of rows(); track a["id"]) {
+          <a class="asset" [routerLink]="['/assets', a['id']]"
+            ><span class="badge">{{ a["health"]?.status || a["type"] }}</span>
+            <h3>{{ a["name"] }}</h3>
+            <p class="muted">
+              {{ a["environment"] }} · {{ a["criticality"] }} criticality
+            </p>
+            @if (a["latest"]) {
+              <p class="small">
+                CPU {{ a["latest"].cpu_percent ?? "—" }}% · Memory
+                {{ a["latest"].memory_percent ?? "—" }}%
+              </p>
+              <p class="muted small">
+                {{ a["latest"].stale ? "Stale" : "Current" }} ·
+                {{ a["latest"].timestamp * 1000 | date: "short" }}
+              </p>
+            }
+            <span>View asset →</span></a
+          >
+        }
+      </div>
+    }
+  </div>
+  @if (history().length) {
+    <article class="panel">
+      <div class="panel-title">
+        <h2>CPU utilization · observed history</h2>
+        <a routerLink="/metrics">Explore metrics →</a>
+      </div>
+      <svg
+        viewBox="0 0 700 160"
+        role="img"
+        aria-label="Observed CPU utilization"
+      >
+        <path
+          [attr.d]="chartPath('cpu_percent')"
+          fill="none"
+          stroke="var(--accent)"
+          stroke-width="2"
+        />
+      </svg>
+      <p class="muted">{{ stat("cpu_percent") }}</p>
+    </article>
+  }
+  <div class="two-col">
+    <article class="panel">
+      <h2>Availability monitoring</h2>
+      <p class="muted">
+        Check explicitly authorized loopback HTTP services with bounded
+        timeouts.
+      </p>
+      <a routerLink="/monitoring">Manage local checks →</a>
+    </article>
+    <article class="panel">
+      <h2>Local notification transport</h2>
+      <p class="muted">
+        Messages are generated as MIME files and stored on this machine. This
+        does not indicate external delivery.
+      </p>
+      <a routerLink="/notifications/inbox">Inspect local outbox →</a>
+    </article>
+  </div>
+} @else if (section === "metrics") {
+  <div class="panel">
+    <div class="toolbar">
+      <select aria-label="Asset" [(ngModel)]="selectedAsset">
+        <option value="">Choose an asset</option>
+        @for (a of rows(); track a["id"]) {
+          <option [value]="a['id']">{{ a["name"] }}</option>
+        }</select
+      ><select aria-label="Time range" [(ngModel)]="hours">
+        <option value="0.25">Last 15 minutes</option>
+        <option value="1">Last hour</option>
+        <option value="24">Last 24 hours</option>
+        <option value="168">Last 7 days</option></select
+      ><button class="primary" (click)="query()">Query observations</button>
+    </div>
+  </div>
+  @if (history().length) {
+    <p class="muted">
+      Last observation: {{ latest()?.["timestamp"] * 1000 | date: "medium" }} ·
+      Historical query, {{ history().length }} observations
+    </p>
+    @for (
+      metric of ["cpu_percent", "memory_percent", "disk_percent"];
+      track metric
+    ) {
+      <article class="panel">
+        <h2>{{ metric.replace("_percent", " utilization") }} (%)</h2>
+        <svg
+          viewBox="0 0 700 160"
+          role="img"
+          [attr.aria-label]="metric + ' history'"
+        >
+          <line x1="0" y1="150" x2="700" y2="150" stroke="var(--border)" />
+          <path
+            [attr.d]="chartPath(metric)"
+            fill="none"
+            stroke="var(--accent)"
+            stroke-width="2"
+          />
+        </svg>
+        <p class="muted">{{ stat(metric) }}</p>
+      </article>
+    }
+  } @else {
+    <div class="empty">
+      Choose an enrolled asset and query its actual observations. No
+      measurements are fabricated.
+    </div>
+  }
+} @else if (section === "settings") {
+  <div class="panel">
+    <h2>Local account</h2>
+    <p>{{ detail()?.["name"] }} · {{ detail()?.["email"] }}</p>
+    <h2>Runtime boundaries</h2>
+    <p class="muted">
+      Loopback backend · SQLite persistence · local outbox · external
+      integrations disabled
+    </p>
+    <p>
+      SMTP transport is selected at backend startup using
+      EMAIL_TRANSPORT=local_outbox or local_smtp.
+    </p>
+    <div class="toolbar">
+      <a routerLink="/settings/profile">Profile</a
+      ><a routerLink="/settings/organization">Organization</a
+      ><a routerLink="/settings/email">Email templates</a>
+    </div>
+    @if (settingsMessage()) {
+      <p role="status">{{ settingsMessage() }}</p>
+    }
+    @if (id === "profile") {
+      <form (submit)="$event.preventDefault(); saveProfile()">
+        <label
+          >Display name<input
+            [(ngModel)]="settingsName"
+            name="name"
+            required
+            maxlength="100" /></label
+        ><button class="primary">Save profile</button>
+      </form>
+    }
+    @if (id === "organization") {
+      <form (submit)="$event.preventDefault(); saveOrganization()">
+        <label
+          >Organization name<input
+            [(ngModel)]="settingsName"
+            name="name"
+            required /></label
+        ><button>Save organization</button>
+      </form>
+      <form (submit)="$event.preventDefault(); addMember()">
+        <label
+          >Registered local user's email<input
+            type="email"
+            [(ngModel)]="memberEmail"
+            name="email"
+            required /></label
+        ><label
+          >Role<select [(ngModel)]="memberRole" name="role">
+            @for (
+              role of [
+                "Administrator",
+                "Security Analyst",
+                "Infrastructure Operator",
+                "Viewer",
+              ];
+              track role
+            ) {
+              <option>{{ role }}</option>
+            }
+          </select></label
+        ><button>Add member</button>
+      </form>
+    }
+    @if (id === "email") {
+      <form (submit)="$event.preventDefault(); saveTemplate()">
+        <label
+          >Template name<input
+            [(ngModel)]="templateName"
+            name="name"
+            required /></label
+        ><label
+          >Plain text template · placeholders: name, severity, event<textarea
+            [(ngModel)]="templateText"
+            name="text"
+            required
+            maxlength="4000"
+          ></textarea>
+        </label>
+        <div class="toolbar">
+          <button type="button" (click)="previewTemplate()">
+            Preview example</button
+          ><button>Save template</button>
+        </div>
+      </form>
+      <pre>{{ templatePreview() }}</pre>
+    }
+  </div>
 } @else {
-<div class="panel"><div class="panel-title"><h2>{{heading}}</h2><div class="toolbar"><input aria-label="Search records" placeholder="Search records…" [(ngModel)]="search">@if(!id){<button class="primary" (click)="create()">+ {{section==='agents'?'Enroll agent':'Create'}}</button>}</div></div>
-@if(section==='alerts'){<div class="toolbar"><select aria-label="Severity filter" [(ngModel)]="severity"><option value="">All severities</option>@for(s of ['informational','warning','high','critical'];track s){<option [value]="s">{{s}}</option>}</select><select aria-label="Status filter" [(ngModel)]="status"><option value="">All statuses</option>@for(s of ['open','acknowledged','resolved'];track s){<option [value]="s">{{s}}</option>}</select><input aria-label="Asset ID filter" placeholder="Filter by asset ID" [(ngModel)]="assetFilter"></div>}
-@if(section==='notifications'&&!id){<div class="toolbar"><a routerLink="/notifications/queue">Queue</a><a routerLink="/notifications/history">Delivery history</a><a routerLink="/notifications/inbox">Local outbox</a></div><form class="recipient" (submit)="$event.preventDefault();addRecipient(recipient.value)"><label>Authorize a notification recipient<input #recipient type="email" required placeholder="operator@example.test"></label><button>Add authorized recipient</button></form>}
-@if(loading()){<p role="status">Loading local records…</p>}
-@if(detail()){<pre>{{detail()|json}}</pre>@if(section==='alerts'){<button (click)="action(detail()?.['id'],'acknowledge')">Acknowledge</button><button (click)="action(detail()?.['id'],'resolve')">Resolve</button>}}
-@else if(!filtered().length&&!loading()){<div class="empty"><div class="empty-icon">◎</div><h3>No records yet</h3><p>Configured resources and genuine observations will appear here.</p></div>}
-@else{<div class="table-scroll"><table><thead><tr><th>ID</th><th>Record</th><th>Created</th><th>Actions</th></tr></thead><tbody>@for(row of filtered();track row['id']){<tr><td class="mono">#{{row['id']}}</td><td><strong>{{row['name']||row['subject']||row['email']||'Record'}}</strong><div class="record-fields">@for(k of keys(row);track k){<span><small>{{k.replaceAll('_',' ')}}</small> {{display(row[k])}}</span>}</div></td><td>{{row['created'] ? ((row['created']*1000)|date:'short') : '—'}}</td><td><div class="actions">@if(['assets','infrastructure','monitoring','alert-policies'].includes(section)){<button (click)="edit(row)">Edit</button>}@if(section==='organizations'){<button (click)="select(row['id'])">Open</button>}@if(section==='assets'||section==='infrastructure'){<a [routerLink]="['/assets',row['id']]">Details →</a><button (click)="action(row['id'],'archive')" [disabled]="row['archived']">Archive</button>}@if(section==='monitoring'){<button (click)="action(row['id'],'run')">Run check</button>}@if(section==='agents'){<button (click)="action(row['id'],'revoke')" [disabled]="row['revoked']">Revoke</button>}@if(section==='alerts'){<a [routerLink]="['/alerts',row['id']]">Investigate</a><button (click)="action(row['id'],'acknowledge')">Acknowledge</button><button (click)="action(row['id'],'resolve')">Resolve</button>}@if(section==='notifications'&&id==='inbox'){<button (click)="inspect(row['id'])">Inspect MIME</button>}</div></td></tr>}</tbody></table></div>}
-</div>}
-@if(formOpen){<div class="overlay"><section class="dialog" role="dialog" aria-modal="true" aria-label="Create record"><h2>{{section==='agents'?'Enroll agent':'Create '+heading.toLowerCase()}}</h2><form (submit)="$event.preventDefault();save()">@for(field of fields();track field){<label>{{field.replaceAll('_',' ')}}@if(['asset_id','recipient_id','monitor_id'].includes(field)){<select [(ngModel)]="draft[field]" [name]="field" required><option [ngValue]="0">Select a record</option>@for(o of field==='monitor_id'?monitorOptions():options();track o['id']){<option [ngValue]="o['id']">#{{o['id']}} · {{o['name']||o['email']}}</option>}</select>}@else if(choices(field).length){<select [(ngModel)]="draft[field]" [name]="field">@for(value of choices(field);track value){<option [value]="value">{{value}}</option>}</select>}@else if(['threshold','duration','expected_status','interval','timeout'].includes(field)){<input type="number" [(ngModel)]="draft[field]" [name]="field" required>}@else if(field==='enabled'){<input type="checkbox" [(ngModel)]="draft[field]" [name]="field">}@else if(field==='severities'){<span>Warning, high, and critical</span>}@else{<input [(ngModel)]="draft[field]" [name]="field" required>}</label>}<p class="muted small">Authorization confirms you have permission to monitor the specified local resource. See documentation for supported values.</p><div class="toolbar"><button type="button" (click)="formOpen=false">Cancel</button><button class="primary">Save</button></div></form></section></div>}
-@if(credential()){<div class="panel"><h2>Agent credential · shown once</h2><p>Save this JSON to data/agent.json and restrict permissions with chmod 600. Do not commit it.</p><pre>{{credential()}}</pre><button (click)="credential.set('')">Dismiss credential</button></div>}
+  <div class="panel">
+    <div class="panel-title">
+      <h2>{{ heading }}</h2>
+      <div class="toolbar">
+        <input
+          aria-label="Search records"
+          placeholder="Search records…"
+          [(ngModel)]="search"
+        />
+        @if (!id) {
+          <button class="primary" (click)="create()">
+            + {{ section === "agents" ? "Enroll agent" : "Create" }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (section === "alerts") {
+      <div class="toolbar">
+        <select aria-label="Severity filter" [(ngModel)]="severity">
+          <option value="">All severities</option>
+          @for (
+            s of ["informational", "warning", "high", "critical"];
+            track s
+          ) {
+            <option [value]="s">{{ s }}</option>
+          }</select
+        ><select aria-label="Status filter" [(ngModel)]="status">
+          <option value="">All statuses</option>
+          @for (s of ["open", "acknowledged", "resolved"]; track s) {
+            <option [value]="s">{{ s }}</option>
+          }</select
+        ><input
+          aria-label="Asset ID filter"
+          placeholder="Filter by asset ID"
+          [(ngModel)]="assetFilter"
+        />
+      </div>
+    }
+    @if (section === "notifications" && !id) {
+      <div class="toolbar">
+        <a routerLink="/notifications/queue">Queue</a
+        ><a routerLink="/notifications/history">Delivery history</a
+        ><a routerLink="/notifications/inbox">Local outbox</a>
+      </div>
+      <form
+        class="recipient"
+        (submit)="$event.preventDefault(); addRecipient(recipient.value)"
+      >
+        <label
+          >Authorize a notification recipient<input
+            #recipient
+            type="email"
+            required
+            placeholder="operator@example.test" /></label
+        ><button>Add authorized recipient</button>
+      </form>
+    }
+    @if (loading()) {
+      <p role="status">Loading local records…</p>
+    }
+    @if (detail()) {
+      <pre>{{ detail() | json }}</pre>
+      @if (section === "alerts") {
+        <button (click)="action(detail()?.['id'], 'acknowledge')">
+          Acknowledge</button
+        ><button (click)="action(detail()?.['id'], 'resolve')">Resolve</button>
+      }
+    } @else if (!filtered().length && !loading()) {
+      <div class="empty">
+        <div class="empty-icon">◎</div>
+        <h3>No records yet</h3>
+        <p>Configured resources and genuine observations will appear here.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Record</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filtered(); track row["id"]) {
+              <tr>
+                <td class="mono">#{{ row["id"] }}</td>
+                <td>
+                  <strong>{{
+                    row["name"] || row["subject"] || row["email"] || "Record"
+                  }}</strong>
+                  <div class="record-fields">
+                    @for (k of keys(row); track k) {
+                      <span
+                        ><small>{{ k.replaceAll("_", " ") }}</small>
+                        {{ display(row[k]) }}</span
+                      >
+                    }
+                  </div>
+                </td>
+                <td>
+                  {{
+                    row["created"]
+                      ? (row["created"] * 1000 | date: "short")
+                      : "—"
+                  }}
+                </td>
+                <td>
+                  <div class="actions">
+                    @if (
+                      [
+                        "assets",
+                        "infrastructure",
+                        "monitoring",
+                        "alert-policies",
+                      ].includes(section)
+                    ) {
+                      <button (click)="edit(row)">Edit</button>
+                    }
+                    @if (section === "organizations") {
+                      <button (click)="select(row['id'])">Open</button>
+                    }
+                    @if (section === "assets" || section === "infrastructure") {
+                      <a [routerLink]="['/assets', row['id']]">Details →</a
+                      ><button
+                        (click)="action(row['id'], 'archive')"
+                        [disabled]="row['archived']"
+                      >
+                        Archive
+                      </button>
+                    }
+                    @if (section === "monitoring") {
+                      <button (click)="action(row['id'], 'run')">
+                        Run check
+                      </button>
+                    }
+                    @if (section === "agents") {
+                      <button
+                        (click)="action(row['id'], 'revoke')"
+                        [disabled]="row['revoked']"
+                      >
+                        Revoke
+                      </button>
+                    }
+                    @if (section === "alerts") {
+                      <a [routerLink]="['/alerts', row['id']]">Investigate</a
+                      ><button (click)="action(row['id'], 'acknowledge')">
+                        Acknowledge</button
+                      ><button (click)="action(row['id'], 'resolve')">
+                        Resolve
+                      </button>
+                    }
+                    @if (section === "notifications" && id === "inbox") {
+                      <button (click)="inspect(row['id'])">Inspect MIME</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}
+@if (formOpen) {
+  <div class="overlay">
+    <section
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Create record"
+    >
+      <h2>
+        {{
+          section === "agents"
+            ? "Enroll agent"
+            : "Create " + heading.toLowerCase()
+        }}
+      </h2>
+      <form (submit)="$event.preventDefault(); save()">
+        @for (field of fields(); track field) {
+          <label
+            >{{ field.replaceAll("_", " ") }}
+            @if (["asset_id", "recipient_id", "monitor_id"].includes(field)) {
+              <select
+                [(ngModel)]="draft[field]"
+                [name]="field"
+                [attr.aria-label]="field.replaceAll('_', ' ')"
+                required
+              >
+                <option [ngValue]="0">Select a record</option>
+                @for (
+                  o of field === "monitor_id" ? monitorOptions() : options();
+                  track o["id"]
+                ) {
+                  <option [ngValue]="o['id']">
+                    #{{ o["id"] }} · {{ o["name"] || o["email"] }}
+                  </option>
+                }
+              </select>
+            } @else if (choices(field).length) {
+              <select
+                [(ngModel)]="draft[field]"
+                [name]="field"
+                [attr.aria-label]="field.replaceAll('_', ' ')"
+              >
+                @for (value of choices(field); track value) {
+                  <option [value]="value">{{ value }}</option>
+                }
+              </select>
+            } @else if (
+              [
+                "threshold",
+                "duration",
+                "expected_status",
+                "interval",
+                "timeout",
+              ].includes(field)
+            ) {
+              <input
+                type="number"
+                [(ngModel)]="draft[field]"
+                [name]="field"
+                [attr.aria-label]="field.replaceAll('_', ' ')"
+                required
+              />
+            } @else if (field === "enabled") {
+              <input
+                type="checkbox"
+                [(ngModel)]="draft[field]"
+                [name]="field"
+                [attr.aria-label]="field.replaceAll('_', ' ')"
+              />
+            } @else if (field === "severities") {
+              <span>Warning, high, and critical</span>
+            } @else {
+              <input
+                [(ngModel)]="draft[field]"
+                [name]="field"
+                [attr.aria-label]="field.replaceAll('_', ' ')"
+                required
+              />
+            }
+          </label>
+        }
+        <p class="muted small">
+          Authorization confirms you have permission to monitor the specified
+          local resource. See documentation for supported values.
+        </p>
+        <div class="toolbar">
+          <button type="button" (click)="formOpen = false">Cancel</button
+          ><button class="primary">Save</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+@if (credential()) {
+  <div class="panel">
+    <h2>Agent credential · shown once</h2>
+    <p>
+      Save this JSON to data/agent.json and restrict permissions with chmod 600.
+      Do not commit it.
+    </p>
+    <pre>{{ credential() }}</pre>
+    <button (click)="credential.set('')">Dismiss credential</button>
+  </div>
+}

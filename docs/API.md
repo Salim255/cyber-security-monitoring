@@ -34,8 +34,10 @@ process observations. Counter throughput begins unavailable and handles resets.
 Metric series requires asset_id and hours in (0,168], returns up to 5,000 observations
 in timestamp order. No interpolation or fake points. Summary computes min/max/average
 and count on that bounded window. Latest includes a 30-second stale indicator.
-List routes return at most 500 records; cursor pagination is not yet implemented.
-Asset search supports `q`; frontend alert filters operate on the bounded returned list.
+Asset and generic list routes accept limit (1–500; default 100) and before_id cursors.
+Pass the last returned ID as before_id to fetch the next page.
+Asset search supports `q`; alert lists also accept severity, status and asset_id. Frontend filters currently operate
+on the bounded returned page.
 Agent configuration reports current defaults; collection intervals are selected by CLI.
 
 Monitor schema: asset_id, name, url, authorization, GET/HEAD method, expected_status,

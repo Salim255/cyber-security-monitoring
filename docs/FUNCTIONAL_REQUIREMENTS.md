@@ -10,9 +10,9 @@ report and OpenAPI for the actual implemented scope.
 | FR-03 assets | Register/edit/archive/search, authorization, type/environment/criticality/owner, detail, health | Structured authorization entities and richer filtering |
 | FR-04 agent | Enrollment/revocation, heartbeat, bounded SQLite buffer, backoff, errors, shutdown | Remote configuration application, explicit capability registry |
 | FR-05 metrics | CPU/memory/swap/disk/network/system, per-core, interfaces, readable processes | Multiple mountpoints and process-history UI |
-| FR-06 ingestion | Strict schemas, finite values, organization binding, batch dedup, timestamp bounds, retention | Rollups, cursor queries, concurrent duplicate race handling |
+| FR-06 ingestion | Strict schemas, finite values, organization binding, batch dedup, timestamp bounds, retention | Rollups, cursor queries, concurrent-ingestion stress tests |
 | FR-07 dashboard | Persisted counts, actual latest resource health, SVG history, empty states | More integrated availability/mail/event panels |
-| FR-08 history | Bounded windows, actual observations, summary min/max/avg/count, stale latest | Time-aware gap rendering and rollups |
+| FR-08 history | Bounded windows, actual observations, summary min/max/avg/count, stale latest | Rollups and network-specific charts |
 | FR-09 services | Authorized loopback GET/HEAD, timeouts, intervals, history, redirect rejection | Explicit authorization allowlists and configurable failure counts |
 | FR-10 engine | Resource, heartbeat and service rules; duration, dedup, occurrence count/history, recovery | Separate recovery-rule type and richer policy routing |
 | FR-11 alerts | Lists/detail, search/severity/status/asset filtering, transitions/timeline | Dedicated related-metric/email panels and full history pagination |
