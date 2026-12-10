@@ -1,11 +1,19 @@
-import { Component, inject, signal, effect } from "@angular/core";
-import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { filter, map, startWith } from "rxjs";
+import { Component, inject, signal, effect, computed } from "@angular/core";
+import {
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+  Router,
+  NavigationEnd,
+} from "@angular/router";
 import { Api, session, organization } from "./core/api";
 @Component({
   selector: "app-root",
   standalone: true,
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
-  template: ` @if (session()) {
+  template: ` @if (showShell()) {
       <div class="shell" [class.compact]="collapsed()">
         <aside>
           <a class="brand" routerLink="/dashboard"
@@ -52,6 +60,21 @@ import { Api, session, organization } from "./core/api";
 })
 export class App {
   api = inject(Api);
+  router = inject(Router);
+  url = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+      startWith(this.router.url),
+    ),
+  );
+  showShell = computed(
+    () =>
+      !!session() &&
+      !["/", "/login", "/register"].includes(
+        (this.url() ?? "/").split("?")[0].split("#")[0],
+      ),
+  );
   session = session;
   organization = organization;
   collapsed = signal(false);

@@ -36,8 +36,10 @@ npm ci --offline --prefix frontend --ignore-scripts
 
 For Windows use the virtual environment's Scripts/python.exe path. The Python setup
 helper defaults to offline installation and adds --online only with explicit selection.
-Environment variables in .env.example are examples: export them in the shell or your
-process launcher; this release does not automatically load a .env file.
+Copy .env.example to the repository-root .env for local configuration. The backend
+loads it automatically regardless of the working directory. Exported variables take
+precedence. Set APP_ENV_FILE to an empty string to disable loading or to another path
+to select a different file.
 
 The local demonstration uses only loopback requests but is not proof of disconnected
 Taiga execution. The target VM and a physically disconnected network have not been tested.

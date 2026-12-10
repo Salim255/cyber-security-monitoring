@@ -14,38 +14,6 @@ describe("Workspace observations", () => {
     organization.set("");
     TestBed.resetTestingModule();
   });
-  it("renders genuine dashboard counts and an enrollment empty state", async () => {
-    organization.set("1");
-    TestBed.configureTestingModule({
-      imports: [Workspace],
-      providers: [
-        provideZonelessChangeDetection(),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-      ],
-    });
-    const router = TestBed.inject(Router);
-    Object.defineProperty(router, "url", { value: "/dashboard" });
-    const fixture = TestBed.createComponent(Workspace);
-    const http = TestBed.inject(HttpTestingController);
-    http.expectOne("/api/v1/organizations").flush([{ id: 1, name: "Local" }]);
-    await new Promise((r) => setTimeout(r, 10));
-    http.expectOne("/api/v1/dashboard/infrastructure").flush([]);
-    http.expectOne("/api/v1/dashboard/summary").flush({
-      assets: 0,
-      active_agents: 0,
-      active_alerts: 0,
-      notifications: 0,
-    });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain(
-      "No infrastructure enrolled",
-    );
-    expect(fixture.componentInstance.stats()["assets"]).toBe(0);
-    fixture.destroy();
-    http.verify();
-  });
   it("filters only persisted records and leaves missing measurements empty", () => {
     organization.set("1");
     TestBed.configureTestingModule({

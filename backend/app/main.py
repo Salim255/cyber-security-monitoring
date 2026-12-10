@@ -81,6 +81,7 @@ from .infrastructure.repositories.records import encode, add, records, get, audi
 from .domain.contracts import (
     Strict,
     Credentials,
+    LoginCredentials,
     Name,
     Asset,
     Enrollment,
@@ -110,6 +111,7 @@ from .services.alerts import evaluate
 from .services.monitoring import run_monitor
 
 from .jobs.runtime import worker
+from .services.bootstrap import bootstrap_admin
 
 
 @asynccontextmanager
@@ -125,6 +127,7 @@ async def lifespan(app):
         raise RuntimeError("METRIC_RETENTION_DAYS must be between 1 and 365")
     with Session() as check:
         check.execute(select(User.id).limit(1))
+    bootstrap_admin()
     owner = secrets.token_hex(16)
     task = asyncio.create_task(worker(owner))
     app.state.worker = task
@@ -199,7 +202,7 @@ def register(c: Credentials, s: DBSession = Depends(db)):
 
 
 @app.post(P + "/auth/login")
-def login(c: Credentials, s: DBSession = Depends(db)):
+def login(c: LoginCredentials, s: DBSession = Depends(db)):
     u = s.scalar(select(User).where(User.email == c.email.lower()))
     try:
         ph.verify(u.password if u else ph.hash("invalid-password"), c.password)

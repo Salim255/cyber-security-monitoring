@@ -3,7 +3,7 @@ import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { Api, organization } from "../core/api";
-import { Subscription, timer, switchMap, forkJoin } from "rxjs";
+import { Subscription } from "rxjs";
 type Row = Record<string, any>;
 @Component({
   standalone: true,
@@ -106,30 +106,6 @@ export class Workspace implements OnDestroy {
     this.error.set("");
     this.loading.set(true);
     this.sub?.unsubscribe();
-    if (this.section === "dashboard") {
-      this.sub = timer(0, 5000)
-        .pipe(
-          switchMap(() =>
-            forkJoin({
-              summary: this.api.get<Row>("dashboard/summary"),
-              assets: this.api.get<Row[]>("dashboard/infrastructure"),
-            }),
-          ),
-        )
-        .subscribe({
-          next: (r) => {
-            this.stats.set(r.summary);
-            this.rows.set(r.assets);
-            if (!this.selectedAsset && r.assets.length) {
-              this.selectedAsset = String(r.assets[0]["id"]);
-              this.query();
-            }
-            this.loading.set(false);
-          },
-          error: (e) => this.fail(e),
-        });
-      return;
-    }
     if (this.section === "metrics") {
       this.api.get<Row[]>("assets").subscribe({
         next: (r) => {

@@ -5,3 +5,6 @@ requires-python = ">=3.9"
 dynamic = ["dependencies"]
 [tool.pytest.ini_options]
 testpaths = ["backend/tests", "agent/tests"]
+
+[tool.fastapi]
+entrypoint = "app.main:app"

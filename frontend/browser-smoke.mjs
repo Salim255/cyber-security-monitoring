@@ -53,6 +53,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
   });
+  page.setDefaultTimeout(15000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/*", (route) =>
@@ -60,6 +61,12 @@ try {
       ? route.continue()
       : route.abort(),
   );
+  await page.goto(`http://127.0.0.1:${port}/`);
+  await page.getByRole("heading", { name: /Know what’s running/ }).waitFor();
+  await page.screenshot({
+    path: resolve(tmpdir(), "sentinel-landing.png"),
+    fullPage: true,
+  });
   await page.goto(`http://127.0.0.1:${port}/register`);
   await page.getByLabel("Name", { exact: true }).fill("Browser test operator");
   await page.getByLabel("Email", { exact: true }).fill("browser@example.test");
@@ -84,6 +91,14 @@ try {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Open", exact: true }).click();
   await page.waitForURL("**/dashboard");
+  await page.getByRole("button", { name: /Set up & run health check/ }).click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Health check passed" })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Run health check", exact: false })
+    .waitFor();
   await page
     .getByRole("link", { name: "▤ Infrastructure", exact: true })
     .click();
@@ -111,7 +126,12 @@ try {
   await page
     .getByRole("dialog")
     .getByLabel("asset id", { exact: true })
-    .selectOption({ index: 1 });
+    .selectOption({
+      value: await page
+        .getByRole("dialog")
+        .getByRole("option", { name: /Authorized browser test machine/ })
+        .getAttribute("value"),
+    });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const credential = JSON.parse(await page.locator("pre").textContent());
   assert.ok(credential.token);
@@ -146,12 +166,32 @@ try {
     .waitFor();
   await page.getByRole("link", { name: "◫ Overview", exact: true }).click();
   await page
-    .getByText("Authorized browser test machine", { exact: true })
-    .waitFor();
+    .getByRole("combobox", { name: "Dashboard asset" })
+    .selectOption({ label: "Authorized browser test machine" });
+  await page.getByRole("img", { name: "Dashboard metric history" }).waitFor();
   await page.screenshot({
     path: resolve(tmpdir(), "sentinel-dashboard.png"),
     fullPage: true,
   });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: resolve(tmpdir(), "sentinel-dashboard-mobile.png"),
+    fullPage: true,
+  });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+    "Dashboard should fit mobile viewport",
+  );
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.waitForURL("**/login");
+  await page.getByLabel("Email", { exact: true }).fill("browser@example.test");
+  await page
+    .getByLabel("Password", { exact: false })
+    .fill("browser-test-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL("**/dashboard");
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify(
@@ -159,6 +199,10 @@ try {
         result: "PASS",
         browser: "installed Chrome",
         steps: [
+          "public landing",
+          "persistent local health check",
+          "mobile dashboard",
+          "returning login opens dashboard",
           "registration",
           "login",
           "organization creation",
@@ -176,12 +220,21 @@ try {
     ),
   );
 } finally {
-  if (agent) {
-    agent.kill("SIGTERM");
-    await new Promise((r) => agent.once("exit", r));
-  }
+  const stop = async (child) => {
+    if (!child || child.exitCode !== null || child.signalCode !== null) return;
+    await new Promise((resolve) => {
+      child.once("exit", resolve);
+      child.kill("SIGTERM");
+      const deadline = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null)
+          child.kill("SIGKILL");
+        resolve();
+      }, 5000);
+      deadline.unref();
+    });
+  };
+  await stop(agent);
   if (browser) await browser.close();
-  backend.kill("SIGTERM");
-  await new Promise((r) => backend.once("exit", r));
+  await stop(backend);
   rmSync(folder, { recursive: true, force: true });
 }

@@ -1,0 +1,188 @@
+<div class="landing">
+  <a class="skip" href="#main">Skip to content</a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a class="wordmark" routerLink="/"
+      ><span class="mark">S</span>sentinel<span class="wordmark-dot">.</span></a
+    >
+    <div class="nav-links">
+      <a href="#capabilities">Capabilities</a
+      ><a href="#how-it-works">How it works</a
+      ><span class="local-label"><i></i> Built for local operations</span>
+    </div>
+    <a class="nav-login" [routerLink]="session() ? '/dashboard' : '/login'"
+      >{{ session() ? "Open workspace" : "Sign in" }}
+      <span aria-hidden="true">↗</span></a
+    >
+  </nav>
+  <main id="main">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="kicker"><span></span> YOUR INFRASTRUCTURE. IN FOCUS.</span>
+        <h1>Know what’s running.<br />See what <em>needs you.</em></h1>
+        <p>
+          A clear view of your machines, local services, and operational alerts.
+          Real measurements, in one workspace. All on your own terms.
+        </p>
+        <div class="hero-actions">
+          <a class="cta" [routerLink]="session() ? '/dashboard' : '/login'"
+            >{{ session() ? "Go to your dashboard" : "Open your workspace" }}
+            <span aria-hidden="true">→</span></a
+          ><a class="secondary" href="#how-it-works"
+            >See how it works <span aria-hidden="true">↓</span></a
+          >
+        </div>
+        <div class="assurances">
+          <span>✓ No cloud account</span><span>✓ No external telemetry</span
+          ><span>✓ Works offline</span>
+        </div>
+      </div>
+      <div
+        class="architecture"
+        aria-label="Local monitoring architecture: your machine connects to an agent, local storage, and your workspace"
+      >
+        <div class="diagram-heading">
+          <span>ONE LOCAL WORKSPACE</span
+          ><span class="diagram-label">ARCHITECTURE</span>
+        </div>
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="machine-node">
+          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect
+              x="11"
+              y="10"
+              width="42"
+              height="32"
+              rx="3"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <path
+              d="M5 49h54l-5 5H10l-5-5Z"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <path
+              d="m23 26 6 6 12-13"
+              stroke="currentColor"
+              stroke-width="2"
+            /></svg
+          ><strong>Your machine</strong><small>Observed with permission</small>
+        </div>
+        <div class="diagram-node agent-node">
+          <span class="node-icon">⌁</span>
+          <div>
+            <strong>Local agent</strong><small>Genuine OS measurements</small>
+          </div>
+        </div>
+        <div class="diagram-node storage-node">
+          <span class="node-icon">▤</span>
+          <div>
+            <strong>Your storage</strong><small>SQLite · on this machine</small>
+          </div>
+        </div>
+        <div class="diagram-footer">
+          <span class="lock-icon">◇</span> Your data stays within your
+          environment <span aria-hidden="true">↗</span>
+        </div>
+      </div>
+    </section>
+    <div class="principles">
+      <span>VISIBILITY WITHOUT THE EXTRA INFRASTRUCTURE</span
+      ><strong>Local by default</strong><b> / </b
+      ><strong>Permission aware</strong><b> / </b
+      ><strong>Built on actual observations</strong>
+    </div>
+    <section id="capabilities" class="capabilities">
+      <div class="section-heading">
+        <div class="kicker">THE ESSENTIALS, CONNECTED</div>
+        <h2>Less guesswork.<br />More understanding.</h2>
+        <p>
+          Start with one machine or a local service. Build your operational
+          picture as you go.
+        </p>
+      </div>
+      <div class="feature-grid">
+        <article>
+          <span class="feature-icon">↗</span
+          ><span class="feature-number">01</span>
+          <h3>Infrastructure in view</h3>
+          <p>
+            Explore CPU, memory, disk, and network measurements collected by
+            your local agent.
+          </p>
+          <span class="feature-note">REAL MEASUREMENTS</span>
+        </article>
+        <article>
+          <span class="feature-icon">◎</span
+          ><span class="feature-number">02</span>
+          <h3>Know when a service responds</h3>
+          <p>
+            Run authorized local HTTP checks. Inspect response times and keep a
+            history of observations.
+          </p>
+          <span class="feature-note">LOCAL AVAILABILITY</span>
+        </article>
+        <article>
+          <span class="feature-icon">⚑</span
+          ><span class="feature-number">03</span>
+          <h3>Act with context</h3>
+          <p>
+            Set deterministic thresholds, acknowledge alerts, and inspect
+            locally generated email notifications.
+          </p>
+          <span class="feature-note">OBSERVE → INVESTIGATE → ACT</span>
+        </article>
+      </div>
+    </section>
+    <section id="how-it-works" class="getting-started">
+      <div>
+        <div class="kicker">A SMALL START. A CLEARER PICTURE.</div>
+        <h2>Your first useful check<br />is a click away.</h2>
+        <p>
+          Sign in, open your dashboard, and run a real availability check
+          against the local Sentinel API. Then enroll an agent when you’re ready
+          for system metrics.
+        </p>
+        <a class="cta" routerLink="/login"
+          >Get started <span aria-hidden="true">→</span></a
+        >
+      </div>
+      <ol>
+        <li>
+          <span>01</span>
+          <div>
+            <h3>Enter your workspace</h3>
+            <p>Use your local account and select your organization.</p>
+          </div>
+        </li>
+        <li>
+          <span>02</span>
+          <div>
+            <h3>Run a local health check</h3>
+            <p>
+              Explicitly authorize the local API check and see its actual
+              result.
+            </p>
+          </div>
+        </li>
+        <li>
+          <span>03</span>
+          <div>
+            <h3>Connect your machine</h3>
+            <p>
+              Enroll a monitoring agent to collect and retain genuine system
+              measurements.
+            </p>
+          </div>
+        </li>
+      </ol>
+    </section>
+  </main>
+  <footer>
+    <a class="wordmark" routerLink="/"
+      ><span class="mark small-mark">S</span>sentinel.</a
+    ><span>Local visibility. Informed operations.</span
+    ><span>OFFLINE-FIRST FOUNDATION · V0.1</span>
+  </footer>
+</div>

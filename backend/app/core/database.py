@@ -13,7 +13,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-ROOT = Path(__file__).resolve().parents[3]
+from .config import ROOT
+
 data_setting = Path(os.environ.get("APP_DATA_DIR", "data"))
 DATA = (data_setting if data_setting.is_absolute() else ROOT / data_setting).resolve()
 DATA.mkdir(parents=True, exist_ok=True)

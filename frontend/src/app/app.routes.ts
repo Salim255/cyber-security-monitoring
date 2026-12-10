@@ -6,13 +6,24 @@ const guard = () =>
 const orgGuard = () =>
   organization() ? true : inject(Router).createUrlTree(["/organizations"]);
 export const routes: Routes = [
+  {
+    path: "",
+    pathMatch: "full",
+    loadComponent: () =>
+      import("./features/landing/landing").then((m) => m.Landing),
+  },
+  {
+    path: "dashboard",
+    canActivate: [guard, orgGuard],
+    loadComponent: () =>
+      import("./features/dashboard/dashboard").then((m) => m.Dashboard),
+  },
   ...["login", "register"].map((path) => ({
     path,
     loadComponent: () => import("./features/auth").then((m) => m.Auth),
   })),
   ...[
     "organizations",
-    "dashboard",
     "infrastructure",
     "assets",
     "assets/:id",
@@ -38,6 +49,5 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./features/workspace").then((m) => m.Workspace),
   })),
-  { path: "", pathMatch: "full", redirectTo: "dashboard" },
-  { path: "**", redirectTo: "dashboard" },
+  { path: "**", redirectTo: "" },
 ];

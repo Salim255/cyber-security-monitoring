@@ -1,0 +1,467 @@
+<div class="dashboard">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">YOUR LOCAL OPERATIONS CENTER</div>
+      <h1>Your infrastructure, in focus.</h1>
+      <p class="muted">
+        {{ today }} <span> / </span> A clear view of what needs your attention.
+      </p>
+    </div>
+    <div class="heading-actions">
+      <select
+        aria-label="Current organization"
+        [ngModel]="org()"
+        (ngModelChange)="changeOrganization($event)"
+        [disabled]="running()"
+      >
+        @for (o of organizations(); track o.id) {
+          <option [value]="o.id">{{ o.name }}</option>
+        }</select
+      ><button
+        (click)="refresh()"
+        [disabled]="loading()"
+        aria-label="Refresh dashboard"
+      >
+        ↻ Refresh
+      </button>
+    </div>
+  </div>
+  @if (error()) {
+    <div class="error" role="alert">
+      {{ error() }} <button (click)="refresh()">Try again</button>
+    </div>
+  }
+  <div class="connection-strip">
+    <span
+      ><i [class.connected]="apiAvailable()"></i
+      >{{
+        apiAvailable()
+          ? "Local API
+      connected"
+          : "Connecting to local API"
+      }}</span
+    ><span>SQLite storage <b>·</b> External integrations disabled</span
+    ><span
+      >{{
+        refreshed()
+          ? "Updated " + (refreshed() | date: "HH:mm:ss")
+          : "Waiting for
+      observations"
+      }}
+      <b>·</b> Refreshes every 5s</span
+    >
+  </div>
+  <section class="summary-grid" aria-label="Infrastructure summary">
+    @for (
+      card of [
+        {
+          label: "REGISTERED ASSETS",
+          key: "assets",
+          icon: "▤",
+          note: "In this
+    organization",
+        },
+        {
+          label:
+            "CONNECTED
+    AGENTS",
+          key: "active_agents",
+          icon: "⌁",
+          note: "Heartbeat received within
+    45s",
+        },
+        {
+          label: "ACTIVE ALERTS",
+          key: "active_alerts",
+          icon: "△",
+          note: "Open or
+    acknowledged",
+        },
+        {
+          label:
+            "EMAIL
+    RECORDS",
+          key: "notifications",
+          icon: "✉",
+          note: "Persisted notification
+    history",
+        },
+      ];
+      track card.key
+    ) {
+      <article class="summary-card">
+        <div>
+          <span>{{ card.label }}</span
+          ><span class="summary-icon" aria-hidden="true">{{ card.icon }}</span>
+        </div>
+        <strong>{{ summary() ? $any(summary())[card.key] : "—" }}</strong
+        ><small>{{ card.note }}</small>
+      </article>
+    }
+  </section>
+  @if (!summary()?.active_agents) {
+    <section class="onboarding">
+      <div class="onboarding-heading">
+        <span class="onboarding-symbol">↗</span>
+        <div>
+          <h2>Make this workspace yours</h2>
+          <p>
+            Start with a local check. Connect an agent when you’re ready for
+            system metrics.
+          </p>
+        </div>
+        <span class="setup-label">GETTING STARTED</span>
+      </div>
+      <div class="steps">
+        <div class="done">
+          <span>✓</span>
+          <div>
+            <strong>Workspace ready</strong
+            ><small>Your organization keeps records isolated.</small>
+          </div>
+        </div>
+        <div [class.done]="!!latestCheck()">
+          <span>{{ latestCheck() ? "✓" : "02" }}</span>
+          <div>
+            <strong>Check your first service</strong
+            ><small>Use the local availability check below.</small>
+          </div>
+        </div>
+        <a routerLink="/agents"
+          ><span>03</span>
+          <div>
+            <strong>Connect a monitoring agent ↗</strong
+            ><small>Enroll your machine for genuine OS metrics.</small>
+          </div></a
+        >
+      </div>
+    </section>
+  }
+  <div class="main-grid">
+    <section class="surface service-panel">
+      <div class="section-top">
+        <div>
+          <span class="eyebrow">YOUR FIRST WORKING CHECK</span>
+          <h2>Local service availability</h2>
+        </div>
+        <span
+          class="status-pill"
+          [class.good]="latestCheck()?.ok"
+          [class.bad]="latestCheck() && !latestCheck()?.ok"
+          >{{
+            latestCheck()
+              ? latestCheck()?.ok
+                ? "Healthy"
+                : "Check failed"
+              : "Not
+          checked yet"
+          }}</span
+        >
+      </div>
+      <div class="service-identity">
+        <div class="service-icon">◎</div>
+        <div>
+          <h3>Sentinel API</h3>
+          <code>{{ serviceUrl }}</code>
+        </div>
+      </div>
+      <p class="service-description">
+        Check whether this backend responds and save the actual status and
+        response time to your workspace.
+      </p>
+      <div class="check-facts">
+        <div>
+          <span>HTTP STATUS</span
+          ><strong>{{ latestCheck()?.status_code ?? "—" }}</strong>
+        </div>
+        <div>
+          <span>RESPONSE TIME</span
+          ><strong>{{
+            latestCheck()
+              ? (latestCheck()!.response_ms | number: "1.0-1") +
+                "
+            ms"
+              : "—"
+          }}</strong>
+        </div>
+        <div>
+          <span>LAST CHECK</span
+          ><strong>{{
+            latestCheck()
+              ? (latestCheck()!.created * 1000 | date: "HH:mm:ss")
+              : "No
+            observation"
+          }}</strong>
+        </div>
+      </div>
+      @if (actionError()) {
+        <p role="alert" class="error">{{ actionError() }}</p>
+      }
+      @if (notice()) {
+        <p role="status" class="check-notice">{{ notice() }}</p>
+      }
+      <div class="check-actions">
+        <button
+          class="primary"
+          (click)="runCheck()"
+          [disabled]="running() || !canManage()"
+        >
+          {{
+            running()
+              ? "Checking service…"
+              : monitor()
+                ? "Run health check"
+                : "Set up &
+          run health check"
+          }}
+          <span aria-hidden="true">→</span></button
+        ><a routerLink="/monitoring">All monitors ↗</a>
+      </div>
+      <p class="permission-note">
+        {{
+          canManage()
+            ? "By running this check, you authorize a GET request to the
+        loopback health URL above. Checks run on demand."
+            : "An Owner or
+        Administrator can configure and run this check."
+        }}
+      </p>
+    </section>
+    <section class="surface alert-panel">
+      <div class="section-top">
+        <div>
+          <span class="eyebrow">ATTENTION & ACTIVITY</span>
+          <h2>Recent active alerts</h2>
+        </div>
+        <a routerLink="/alerts">View all ↗</a>
+      </div>
+      @if (!summary()) {
+        <div class="quiet-state" role="status">Loading alert records…</div>
+      } @else if (!activeAlerts().length) {
+        <div class="quiet-state">
+          <span class="quiet-icon">✓</span>
+          <h3>No active alerts</h3>
+          <p>
+            {{
+              summary()?.active_agents
+                ? "No active alert records in this
+          workspace."
+                : "No alerts recorded yet. Add a monitoring agent or a
+          detection rule to start evaluating conditions."
+            }}
+          </p>
+          <a routerLink="/alert-policies">Configure detection rules →</a>
+        </div>
+      } @else {
+        <div class="alert-list">
+          @for (alert of activeAlerts(); track alert.id) {
+            <a [routerLink]="['/alerts', alert.id]"
+              ><span class="alert-mark" [attr.data-severity]="alert.severity"
+                >!</span
+              >
+              <div>
+                <strong>{{ alert.name }}</strong
+                ><small
+                  >{{ alert.severity }} · {{ alert.status }} ·
+                  {{ alert.created * 1000 | date: "shortTime" }}</small
+                >
+              </div>
+              <span>↗</span></a
+            >
+          }
+        </div>
+      }
+    </section>
+  </div>
+  <section class="surface metrics-panel">
+    <div class="section-top">
+      <div>
+        <span class="eyebrow">ACTUAL OS OBSERVATIONS</span>
+        <h2>Machine performance</h2>
+      </div>
+      <div class="metric-controls">
+        <select
+          aria-label="Dashboard asset"
+          [ngModel]="selectedAsset()"
+          (ngModelChange)="chooseAsset($event)"
+        >
+          @if (!assets().length) {
+            <option [ngValue]="null">No assets registered</option>
+          }
+          @for (asset of assets(); track asset.id) {
+            <option [ngValue]="asset.id">{{ asset.name }}</option>
+          }</select
+        ><a routerLink="/metrics">Metric explorer ↗</a>
+      </div>
+    </div>
+    @if (!latest()) {
+      <div class="metrics-empty">
+        <div class="empty-device">
+          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect
+              x="10"
+              y="10"
+              width="44"
+              height="32"
+              rx="3"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <path
+              d="M5 50h54M26 26h12M32 20v12"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+          </svg>
+        </div>
+        <h3>Let your machine tell its story</h3>
+        <p>
+          Your first CPU, memory, disk, and network observations will appear
+          here after you enroll and start the local monitoring agent.
+        </p>
+        <div>
+          <a class="button-link" routerLink="/assets">Register your machine →</a
+          ><a routerLink="/agents">Enroll an agent ↗</a>
+        </div>
+        <span>No sample data. No estimated readings.</span>
+      </div>
+    } @else {
+      <div class="freshness">
+        <span class="status-pill" [class.good]="!stale()">{{
+          stale() ? "Stale observation" : "Current observation"
+        }}</span
+        ><span>Measured {{ latest()!.timestamp * 1000 | date: "medium" }}</span>
+      </div>
+      <div class="resource-grid">
+        @for (def of definitions; track def.key) {
+          <button
+            class="resource"
+            [class.selected]="metric() === def.key"
+            (click)="metric.set(def.key)"
+            [attr.aria-pressed]="metric() === def.key"
+          >
+            <span>{{ def.label }} utilization</span
+            ><strong [style.color]="def.color">{{
+              percent(latest()![def.key])
+            }}</strong
+            ><span class="resource-bar"
+              ><i
+                [style.width.%]="latest()![def.key] ?? 0"
+                [style.background]="def.color"
+              ></i
+            ></span>
+          </button>
+        }
+        <div class="resource network">
+          <span>Network throughput</span
+          ><strong>{{ rate(latest()!.network_received_bps) }}</strong
+          ><small
+            >↓ received <b> / </b> ↑
+            {{ rate(latest()!.network_sent_bps) }} sent</small
+          >
+        </div>
+      </div>
+      @if (aggregate(); as stats) {
+        <div class="chart-header">
+          <span
+            >{{ metric().replace("_percent", " utilization") }}
+            <small> · Last 15 minutes · observed data</small></span
+          ><span
+            >MIN {{ stats.min | number: "1.0-1" }}% <b> / </b> AVG
+            {{ stats.average | number: "1.0-1" }}% <b> / </b> MAX
+            {{ stats.max | number: "1.0-1" }}%</span
+          >
+        </div>
+        <div class="chart">
+          <div class="axis">
+            <span>100%</span><span>50%</span><span>0%</span>
+          </div>
+          <svg
+            viewBox="0 0 700 160"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="Dashboard metric history"
+          >
+            <path
+              d="M0 20H700M0 80H700M0 140H700"
+              stroke="var(--border)"
+              stroke-dasharray="3 5"
+              fill="none"
+            />
+            <path
+              [attr.d]="path()"
+              stroke="var(--accent)"
+              stroke-width="2"
+              vector-effect="non-scaling-stroke"
+              fill="none"
+            />
+          </svg>
+        </div>
+        <div class="chart-footer">
+          <span>{{ history()[0].timestamp * 1000 | date: "HH:mm:ss" }}</span
+          ><span>{{ stats.count }} genuine observations · gaps stay empty</span
+          ><span>{{
+            history()[history().length - 1].timestamp * 1000 | date: "HH:mm:ss"
+          }}</span>
+        </div>
+      }
+    }
+  </section>
+  <div class="bottom-grid">
+    <section class="surface check-history">
+      <div class="section-top">
+        <h2>Recent local checks</h2>
+        <span class="eyebrow">PERSISTED HISTORY</span>
+      </div>
+      @if (!checks().length) {
+        <p class="muted small">
+          Run your first health check above to start an availability history.
+        </p>
+      } @else {
+        <div class="history-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Result</th>
+                <th>Response</th>
+                <th>Observed</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (check of checks().slice(0, 5); track check.id) {
+                <tr>
+                  <td>Sentinel API</td>
+                  <td>
+                    <span
+                      class="status-pill"
+                      [class.good]="check.ok"
+                      [class.bad]="!check.ok"
+                      >{{
+                        check.ok ? "Healthy" : check.error || "Failed"
+                      }}</span
+                    >
+                  </td>
+                  <td>{{ check.response_ms | number: "1.0-1" }} ms</td>
+                  <td>{{ check.created * 1000 | date: "shortTime" }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+    <aside class="local-note">
+      <span>◇</span>
+      <div>
+        <h3>Local by design</h3>
+        <p>
+          Measurements and check history stay in your local SQLite database.
+          Email notifications use the local outbox unless you configure local
+          SMTP.
+        </p>
+        <a routerLink="/notifications/inbox">Open local outbox ↗</a>
+      </div>
+    </aside>
+  </div>
+</div>

@@ -51,3 +51,12 @@ Upgrade the build environment and revalidate the complete graph before release.
 Unverified: physically disconnected installation, Taiga, Linux collector permissions,
 Windows process lifecycle, extended concurrency/load/crash tests, seven-day soak and
 complete keyboard/screen-reader accessibility. These remain release acceptance work.
+
+## Landing/dashboard update
+
+The frontend suite now has 8 passing tests across four files. New cases cover automatic
+organization selection after login, honest empty metric states, the asset → monitor →
+check → persisted history workflow, failure feedback, and read-only Viewer access.
+The production build succeeds without Angular template warnings. The browser workflow
+also exercises the public landing page, actual loopback health check, returning-user
+redirect, genuine agent metrics, and mobile overflow detection.

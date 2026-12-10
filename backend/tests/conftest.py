@@ -10,6 +10,8 @@ TEST_DATA = Path(tempfile.mkdtemp(prefix="sentinel-test-"))
 os.environ["APP_DATA_DIR"] = str(TEST_DATA)
 os.environ["EMAIL_TRANSPORT"] = "local_outbox"
 os.environ["APP_MODE"] = "offline"
+os.environ["APP_ENV_FILE"] = ""
+os.environ["BOOTSTRAP_ADMIN_ENABLED"] = "false"
 os.environ.pop("DATABASE_URL", None)
 
 

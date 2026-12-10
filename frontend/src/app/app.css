@@ -1,6 +1,6 @@
 .shell {
   display: grid;
-  grid-template-columns: 244px 1fr;
+  grid-template-columns: 244px minmax(0, 1fr);
   min-height: 100vh;
 }
 aside {
@@ -115,7 +115,7 @@ main {
 }
 @media (max-width: 850px) {
   .shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   aside {
     height: auto;
@@ -147,5 +147,17 @@ main {
   }
   .compact aside {
     display: none;
+  }
+}
+/* Keep horizontal navigation and long workspace content inside the viewport. */
+aside,
+nav,
+header,
+.main {
+  min-width: 0;
+}
+@media (max-width: 850px) {
+  nav {
+    max-width: 100%;
   }
 }

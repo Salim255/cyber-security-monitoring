@@ -6,13 +6,13 @@ import {
   Validators,
 } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
-import { Api, session } from "../core/api";
+import { Api, session, organization } from "../core/api";
 @Component({
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   template: `<div class="auth">
     <div class="auth-card">
-      <span class="eyebrow">SENTINEL / LOCAL OPERATIONS</span>
+      <a class="eyebrow" routerLink="/">← SENTINEL / LOCAL OPERATIONS</a>
       <h1>{{ register ? "Create your account" : "Welcome back" }}</h1>
       <p class="muted">Your infrastructure. Your data. On this machine.</p>
       <form [formGroup]="form" (ngSubmit)="submit()">
@@ -27,7 +27,8 @@ import { Api, session } from "../core/api";
             formControlName="email"
             autocomplete="username" /></label
         ><label
-          >Password · minimum 12 characters<input
+          >{{ register ? "Password · minimum 12 characters" : "Password"
+          }}<input
             type="password"
             formControlName="password"
             [autocomplete]="
@@ -65,7 +66,10 @@ export class Auth {
     }),
     password: new FormControl("", {
       nonNullable: true,
-      validators: [Validators.minLength(12), Validators.required],
+      validators: [
+        Validators.minLength(this.register ? 12 : 1),
+        Validators.required,
+      ],
     }),
     name: new FormControl("", { nonNullable: true }),
   });
@@ -81,13 +85,35 @@ export class Auth {
       )
       .subscribe({
         next: (r) => {
-          this.busy.set(false);
           if (this.register) {
+            this.busy.set(false);
             this.router.navigateByUrl("/login");
           } else {
             session.set(r.token);
             sessionStorage.setItem("token", r.token);
-            this.router.navigateByUrl("/organizations");
+            this.api
+              .get<{ id: number; name: string }[]>("organizations")
+              .subscribe({
+                next: (organizations) => {
+                  this.busy.set(false);
+                  const current =
+                    organizations.find(
+                      (o) => String(o.id) === organization(),
+                    ) ?? organizations[0];
+                  if (current) {
+                    this.api.select(String(current.id));
+                    this.router.navigateByUrl("/dashboard");
+                  } else {
+                    organization.set("");
+                    sessionStorage.removeItem("organization");
+                    this.router.navigateByUrl("/organizations");
+                  }
+                },
+                error: () => {
+                  this.busy.set(false);
+                  this.router.navigateByUrl("/organizations");
+                },
+              });
           }
         },
         error: (e) => {

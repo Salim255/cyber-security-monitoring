@@ -16,6 +16,10 @@ class Credentials(Strict):
     name: str = Field(default="", max_length=100)
 
 
+class LoginCredentials(Credentials):
+    password: str = Field(min_length=1, max_length=128)
+
+
 class Name(Strict):
     name: str = Field(min_length=1, max_length=100, pattern=r"^[^\x00-\x1f\x7f]+$")
 

@@ -31,110 +31,6 @@
     <p>Create a workspace to keep assets, measurements, and alerts isolated.</p>
     <a routerLink="/organizations">Set up your organization →</a>
   </div>
-} @else if (section === "dashboard") {
-  <div class="cards">
-    @for (
-      card of [
-        ["Monitored assets", "assets", "▤"],
-        ["Active agents", "active_agents", "⌁"],
-        ["Active alerts", "active_alerts", "△"],
-        ["Notification records", "notifications", "✉"],
-      ];
-      track card[1]
-    ) {
-      <article class="metric-card">
-        <div class="muted">
-          {{ card[0] }} <span>{{ card[2] }}</span>
-        </div>
-        <strong>{{ stats()[card[1]] ?? "—" }}</strong
-        ><small>From persisted local records</small>
-      </article>
-    }
-  </div>
-  <div class="panel">
-    <div class="panel-title">
-      <h2>Infrastructure health</h2>
-      <span class="badge">{{
-        history().length ? "OBSERVATIONS AVAILABLE" : "AWAITING OBSERVATIONS"
-      }}</span>
-    </div>
-    <p class="muted">
-      Online status requires a recent agent heartbeat. Resource readings are
-      available in the metric explorer.
-    </p>
-    @if (!rows().length) {
-      <div class="empty">
-        <h3>No infrastructure enrolled</h3>
-        <p>
-          Register your local machine, enroll an agent, then start collecting
-          actual measurements.
-        </p>
-        <a routerLink="/assets">Register an asset →</a>
-      </div>
-    } @else {
-      <div class="asset-grid">
-        @for (a of rows(); track a["id"]) {
-          <a class="asset" [routerLink]="['/assets', a['id']]"
-            ><span class="badge">{{ a["health"]?.status || a["type"] }}</span>
-            <h3>{{ a["name"] }}</h3>
-            <p class="muted">
-              {{ a["environment"] }} · {{ a["criticality"] }} criticality
-            </p>
-            @if (a["latest"]) {
-              <p class="small">
-                CPU {{ a["latest"].cpu_percent ?? "—" }}% · Memory
-                {{ a["latest"].memory_percent ?? "—" }}%
-              </p>
-              <p class="muted small">
-                {{ a["latest"].stale ? "Stale" : "Current" }} ·
-                {{ a["latest"].timestamp * 1000 | date: "short" }}
-              </p>
-            }
-            <span>View asset →</span></a
-          >
-        }
-      </div>
-    }
-  </div>
-  @if (history().length) {
-    <article class="panel">
-      <div class="panel-title">
-        <h2>CPU utilization · observed history</h2>
-        <a routerLink="/metrics">Explore metrics →</a>
-      </div>
-      <svg
-        viewBox="0 0 700 160"
-        role="img"
-        aria-label="Observed CPU utilization"
-      >
-        <path
-          [attr.d]="chartPath('cpu_percent')"
-          fill="none"
-          stroke="var(--accent)"
-          stroke-width="2"
-        />
-      </svg>
-      <p class="muted">{{ stat("cpu_percent") }}</p>
-    </article>
-  }
-  <div class="two-col">
-    <article class="panel">
-      <h2>Availability monitoring</h2>
-      <p class="muted">
-        Check explicitly authorized loopback HTTP services with bounded
-        timeouts.
-      </p>
-      <a routerLink="/monitoring">Manage local checks →</a>
-    </article>
-    <article class="panel">
-      <h2>Local notification transport</h2>
-      <p class="muted">
-        Messages are generated as MIME files and stored on this machine. This
-        does not indicate external delivery.
-      </p>
-      <a routerLink="/notifications/inbox">Inspect local outbox →</a>
-    </article>
-  </div>
 } @else if (section === "metrics") {
   <div class="panel">
     <div class="toolbar">
@@ -238,7 +134,8 @@
               role of [
                 "Administrator",
                 "Security Analyst",
-                "Infrastructure Operator",
+                "Infrastructure
+        Operator",
                 "Viewer",
               ];
               track role
